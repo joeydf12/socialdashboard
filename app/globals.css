@@ -1,0 +1,31 @@
+body {
+  font-family: var(--font-barlow), "Helvetica Neue", sans-serif;
+}
+
+.sd-display {
+  font-family: var(--font-barlow-condensed), sans-serif;
+}
+
+.sd-card {
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.sd-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(13, 31, 25, 0.10);
+}
+
+.sd-row {
+  border-bottom: 1px solid #DAD6C7;
+}
+
+.sd-row:last-child {
+  border-bottom: none;
+}
+
+.sd-tabbtn {
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  font-family: var(--font-barlow-condensed), sans-serif;
+}
