@@ -26,3 +26,37 @@ alter table socialmedia.follower_snapshots enable row level security;
 grant usage on schema socialmedia to service_role;
 grant all on all tables in schema socialmedia to service_role;
 alter default privileges in schema socialmedia grant all on tables to service_role;
+
+-- Posts with their latest numbers, filled by the daily sync and CSV imports.
+-- Safe to run again on an existing database.
+create table if not exists socialmedia.posts (
+  id text primary key,
+  platform text not null check (platform in ('instagram', 'facebook')),
+  source text not null check (source in ('api', 'csv')),
+  created_at timestamptz not null,
+  caption text not null default '',
+  type text not null,
+  permalink text,
+  image text,
+  reach integer,
+  views integer,
+  likes integer,
+  comments integer,
+  shares integer,
+  saves integer,
+  clicks integer,
+  updated_at timestamptz not null default now()
+);
+create index if not exists posts_created_at_idx on socialmedia.posts (created_at desc);
+alter table socialmedia.posts enable row level security;
+
+-- One row: when the last sync ran and what it reported.
+create table if not exists socialmedia.sync_state (
+  id integer primary key default 1 check (id = 1),
+  synced_at timestamptz not null,
+  accounts jsonb not null default '{}',
+  warnings jsonb not null default '[]'
+);
+alter table socialmedia.sync_state enable row level security;
+
+grant all on socialmedia.posts, socialmedia.sync_state to service_role;

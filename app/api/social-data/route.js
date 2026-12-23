@@ -1,33 +1,31 @@
 import { NextResponse } from "next/server";
-import { getMetaEnv, fetchFacebookData, fetchInstagramData } from "@/lib/meta";
+import { readPosts, readState } from "@/lib/store";
+import { syncNow } from "@/lib/sync";
 
-// Server-only: this file never ships to the browser, so it's safe to read
-// FB_ACCESS_TOKEN etc. here. Never prefix these with NEXT_PUBLIC_.
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
-export async function GET() {
-  let env;
+const FRESH_MS = 3 * 60 * 60 * 1000;
+
+// Stored data opens instantly; Meta is only asked when that is over 3 hours
+// old or someone presses "Ververs".
+export async function GET(request) {
+  const refresh = new URL(request.url).searchParams.has("refresh");
+  let saved = null;
   try {
-    env = getMetaEnv();
-  } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    const [posts, state] = await Promise.all([readPosts(), readState()]);
+    saved = { posts, accounts: state?.accounts || {}, warnings: state?.warnings || [], syncedAt: state?.synced_at || null, stored: true };
+  } catch {
+    // No storage: syncNow reports why, next to the live numbers.
   }
 
+  if (!refresh && saved?.syncedAt && Date.now() - Date.parse(saved.syncedAt) < FRESH_MS) {
+    return NextResponse.json(saved);
+  }
   try {
-    const [facebook, instagram] = await Promise.all([
-      fetchFacebookData(env.FB_PAGE_ID, env.FB_ACCESS_TOKEN),
-      fetchInstagramData(env.IG_BUSINESS_ID, env.FB_ACCESS_TOKEN),
-    ]);
-
-    return NextResponse.json({
-      facebook,
-      instagram,
-      fetchedAt: new Date().toISOString(),
-    });
+    return NextResponse.json(await syncNow());
   } catch (err) {
-    return NextResponse.json(
-      { error: err.message || "Onbekende fout bij het ophalen van Meta-data." },
-      { status: 502 }
-    );
+    if (saved) return NextResponse.json({ ...saved, warnings: [`Nieuwe cijfers ophalen lukt niet. ${err.message}`] });
+    return NextResponse.json({ error: err.message }, { status: 502 });
   }
 }

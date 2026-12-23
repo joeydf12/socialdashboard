@@ -14,8 +14,8 @@ export async function GET() {
   const { data, error } = await supabase
     .from("follower_snapshots")
     .select("platform, followers, captured_at")
-    .order("captured_at", { ascending: true })
-    .limit(365);
+    .order("captured_at", { ascending: false })
+    .limit(1000);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 502 });

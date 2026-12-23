@@ -31,6 +31,10 @@ export async function middleware(request) {
 
   const isLoginPage = request.nextUrl.pathname.startsWith("/login");
 
+  if (!user && request.nextUrl.pathname.startsWith("/api/")) {
+    return NextResponse.json({ error: "Je bent uitgelogd. Log opnieuw in." }, { status: 401 });
+  }
+
   if (!user && !isLoginPage) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
